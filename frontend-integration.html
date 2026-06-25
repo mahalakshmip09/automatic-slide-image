@@ -1,0 +1,72 @@
+<!--
+  ADD THIS SCRIPT TO YOUR EXISTING jaisriemarketing.shop CONTACT FORM PAGE.
+
+  It intercepts the "Send Message" button, sends the form data to your
+  new Spring Boot API, and shows the success message you already have:
+  "✅ Thank you! We'll call you within 24 hours."
+
+  IMPORTANT: Update API_URL below once your backend is deployed online
+  (e.g. on Render, Railway, or your own server). For local testing it's
+  http://localhost:8080/api/customers
+-->
+
+<script>
+  const API_URL = "http://localhost:8080/api/customers"; // change to your live server URL after deployment
+
+  document.getElementById("contactForm").addEventListener("submit", async function (e) {
+    e.preventDefault(); // stop normal page reload
+
+    const form = e.target;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const successMsg = document.getElementById("formSuccessMsg"); // your existing "✅ Thank you!" element
+    const errorMsg = document.getElementById("formErrorMsg");     // add a hidden <p id="formErrorMsg"></p> for errors
+
+    // Collect form fields — match these IDs/names to your actual HTML form inputs
+    const payload = {
+      name: form.name.value.trim(),
+      mobileNumber: form.mobile.value.trim(),
+      email: form.email.value.trim(),
+      serviceRequired: form.service.value,
+      message: form.message.value.trim()
+    };
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Sending…";
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        form.reset();
+        if (successMsg) successMsg.style.display = "block";
+        if (errorMsg) errorMsg.style.display = "none";
+      } else {
+        // Show validation errors (e.g. "Enter a valid 10-digit Indian mobile number")
+        const firstError = data.errors
+          ? Object.values(data.errors)[0]
+          : data.message || "Something went wrong. Please try again.";
+        if (errorMsg) {
+          errorMsg.textContent = firstError;
+          errorMsg.style.display = "block";
+        } else {
+          alert(firstError);
+        }
+      }
+    } catch (err) {
+      console.error("Submit failed:", err);
+      if (errorMsg) {
+        errorMsg.textContent = "Could not connect to server. Please call us directly.";
+        errorMsg.style.display = "block";
+      }
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Send Message ✦";
+    }
+  });
+</script>
